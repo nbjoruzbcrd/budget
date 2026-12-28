@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>תקציב</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2563eb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<style>body{margin:0;font:17px system-ui,Arial,sans-serif;background:#f4f7fb;color:#12233b;display:flex;min-height:100vh;align-items:center;justify-content:center}main{width:min(92vw,380px);background:#fff;border-radius:18px;padding:26px;box-shadow:0 8px 30px #0002;text-align:center}img{width:72px;height:72px;border-radius:16px}h1{font-size:22px;margin:10px 0 6px}p{color:#51627a;font-size:15px;margin:6px 0 14px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #c5d0e0;margin-top:10px}button{background:#2563eb;color:#fff;border:0;font-weight:600}#msg{color:#b42318;min-height:1.4em;font-size:15px;margin-top:10px}</style></head><body>
+<main id="m"><img src="icon-192.png" alt=""><h1>תקציב</h1><p id="t">בפעם הראשונה במכשיר הזה צריך להכניס את סיסמת ההתקנה. אחר כך היא לא תתבקש שוב.</p>
+<form id="f"><input id="pw" type="password" autocomplete="current-password" placeholder="סיסמת התקנה" required><button type="submit" id="go">התקן</button></form><div id="msg"></div></main>
+<script>
+(function(){
+var DB='tqz-shell',ST='k';
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function idbGet(k){return idb().then(function(d){return new Promise(function(res,rej){var q=d.transaction(ST).objectStore(ST).get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function idbSet(k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction(ST,'readwrite');t.objectStore(ST).put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
+function un(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function launch(html){document.open();document.write(html);document.close()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+var upd=/[?&]update\b/.test(location.search);
+function ask(){document.getElementById('m').hidden=false;
+ if(upd)document.getElementById('t').textContent='עדכון גרסה: הכנס את סיסמת ההתקנה.';
+ document.getElementById('f').onsubmit=function(e){e.preventDefault();var msg=document.getElementById('msg'),b=document.getElementById('go');msg.textContent='';b.disabled=true;b.textContent='מפענח...';
+  fetch('app.enc?'+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('net');return r.json()}).then(function(p){
+   return crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pw').value),'PBKDF2',false,['deriveKey']).then(function(km){
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:un(p.s),iterations:p.n,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:un(p.i)},k,un(p.c))})}).then(function(pt){var html=new TextDecoder().decode(pt);return idbSet('app',html).then(function(){if(upd)history.replaceState(null,'',location.pathname);launch(html)})})
+  .catch(function(err){b.disabled=false;b.textContent='התקן';msg.textContent=(err&&err.message==='net')?'אין חיבור לאינטרנט או שהקובץ לא נמצא.':'הסיסמה לא נכונה.'})}}
+document.getElementById('m').hidden=true;
+if(!window.crypto||!crypto.subtle||!window.indexedDB){document.getElementById('m').hidden=false;document.getElementById('t').textContent='הדפדפן הזה לא תומך בהתקנה. פתח בכרום או בספארי.';document.getElementById('f').hidden=true}
+else if(upd)ask();else idbGet('app').then(function(h){if(h)launch(h);else ask()}).catch(ask);
+})();
+</script></body></html>
