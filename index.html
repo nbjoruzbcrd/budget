@@ -30,8 +30,9 @@ function openCode(code){
      return idbSet('app',html).then(function(){return idbSet('id',id)}).then(function(){return idbSet('b',p.b||'')}).then(function(){return idbSet('key',K)}).catch(function(){}).then(function(){return html})})})}
   return pbk(code,un(p.s),p.n).then(function(k){return decWith(k,{i:p.i,c:p.c})}).then(function(html){return idbSet('app',html).then(function(){return html})})
  })}
+function jp(t){try{var p=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';return JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){return null}}
 function setMsg(t){msgEl.textContent=t||''}
-function gDone(r){return openCode(r.code).then(function(html){return idbSet('sess',r.sess).then(function(){return idbSet('gx',{u:GC.u,s:r.space,p:r.pw,e:r.email,n:r.name||''})}).catch(function(){}).then(function(){if(upd)history.replaceState(null,'',location.pathname);launch(html)})})}
+function gDone(r){return openCode(r.code).then(function(html){return idbSet('sess',r.sess).then(function(){return idbGet('gx').catch(function(){return null}).then(function(o){var pl=GCRED?jp(GCRED):null;return idbSet('gx',{u:GC.u,s:r.space,p:r.pw,e:r.email,n:r.name||'',pic:(pl&&pl.picture)||(o&&o.pic)||''})})}).catch(function(){}).then(function(){if(upd)history.replaceState(null,'',location.pathname);launch(html)})})}
 function gFail(err){setMsg((err&&(err.name==='AbortError'||err.name==='TypeError'||err.message==='net'))?'אין חיבור לאינטרנט או שהשירות לא נגיש.':'הכניסה נכשלה. נסה שוב בעוד רגע.')}
 /* כניסה שקטה: אסימון שנשמר במכשיר (בלי לבקש כלום מהמשתמש). מחזיר true אם נפתח */
 function silent(){return Promise.all([getG(),idbGet('sess')]).then(function(v){if(!v[0]||!v[1])return false;return gj('/g/unlock',{sess:v[1]}).then(function(r){if(r&&r.ok)return gDone(r).then(function(){return true});return false})}).catch(function(){return false})}
