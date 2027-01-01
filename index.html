@@ -5,6 +5,30 @@
 <div id="gbox" hidden><div id="gbtn"></div></div><div id="gpend" hidden></div>
 <form id="f"><input id="pw" type="password" autocomplete="current-password" placeholder="קוד גישה" autocapitalize="characters" autocorrect="off" spellcheck="false" required><button type="submit" id="go">כניסה</button></form><a id="cdl" href="#" hidden>יש לי קוד גישה</a><div id="msg"></div><p style="margin:18px 0 0;font-size:13px"><a href="privacy.html" style="color:inherit;opacity:.7">מדיניות פרטיות</a></p></main>
 <script>
+(function(){if(window.__nsTools)return;
+var P0='tqz-ns',MP='tqz-nsmap',NS='';try{NS=localStorage.getItem(P0)||''}catch(e){}
+var IO=window.indexedDB&&IDBFactory.prototype.open,ID=window.indexedDB&&IDBFactory.prototype.deleteDatabase;
+function map(){try{return JSON.parse(localStorage.getItem(MP)||'{}')||{}}catch(e){return {}}}
+function dbn(ns){return (ns?ns+'~':'')+'tqz-shell'}
+function raw(ns,mode,fn){return new Promise(function(res){try{var r=IO.call(indexedDB,dbn(ns),1);r.onupgradeneeded=function(){try{r.result.createObjectStore('k')}catch(e){}};r.onsuccess=function(){try{var t=r.result.transaction('k',mode),o=fn(t.objectStore('k'));t.oncomplete=function(){r.result.close();res(o&&o.result)};t.onerror=function(){res()}}catch(e){res()}};r.onerror=function(){res()}}catch(e){res()}})}
+window.__nsTools={cur:function(){return NS},map:map,
+ setMap:function(m){try{localStorage.setItem(MP,JSON.stringify(m))}catch(e){}},
+ bound:function(){var m=map();for(var k in m)if(m[k]===NS)return k;return ''},
+ put:function(ns,k,v){return raw(ns,'readwrite',function(s){return s.put(v,k)})},
+ go:function(ns){try{if(ns)localStorage.setItem(P0,ns);else localStorage.removeItem(P0)}catch(e){}location.replace(location.pathname)},
+ delDb:function(n){return ID.call(indexedDB,n)}};
+if(!NS)return;
+var P=NS+'~',G={'tqz-ns':1,'tqz-nsmap':1,'tqz-layout':1,'tqz-theme':1,'tqz-priv':1,'tqz-gcid':1,'tqz-gever':1};
+function lk(k){k=String(k);return (k.indexOf('tqz-')===0&&!G[k])?P+k:k}
+var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;
+S.getItem=function(k){return g.call(this,this===window.localStorage?lk(k):k)};
+S.setItem=function(k,v){return s.call(this,this===window.localStorage?lk(k):k,v)};
+S.removeItem=function(k){return r.call(this,this===window.localStorage?lk(k):k)};
+function ix(n){n=String(n);if(n.indexOf(P)===0)return n;return (n.indexOf('tqz-')===0||n==='keyval-store')?P+n:n}
+IDBFactory.prototype.open=function(n,v){return v===undefined?IO.call(this,ix(n)):IO.call(this,ix(n),v)};
+IDBFactory.prototype.deleteDatabase=function(n){return ID.call(this,ix(n))};
+})();
+
 (function(){
 var DB='tqz-shell',ST='k';
 function idb(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
@@ -32,12 +56,15 @@ function openCode(code){
  })}
 function jp(t){try{var p=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';return JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){return null}}
 function setMsg(t){msgEl.textContent=t||''}
-function gDone(r){return openCode(r.code).then(function(html){return idbSet('sess',r.sess).then(function(){return idbGet('gx').catch(function(){return null}).then(function(o){var pl=GCRED?jp(GCRED):null;return idbSet('gx',{u:GC.u,s:r.space,p:r.priv?((o&&o.s===r.space&&o.p)||''):r.pw,pv:r.priv?1:0,rk:(r.priv&&o&&o.s===r.space&&o.rk)||'',e:r.email,n:(pl&&pl.name)||(o&&o.e===r.email&&o.n)||r.name||'',pic:(pl&&pl.picture)||(o&&o.pic)||''})})}).catch(function(){}).then(function(){if(upd||invq)history.replaceState(null,'',location.pathname);launch(html)})})}
+function gDone(r){var T=window.__nsTools,m=T.map(),cur=T.cur(),bd=T.bound();
+ if(r.id&&((bd&&bd!==r.id)||(m[r.id]!==undefined&&m[r.id]!==cur))){var tg=m[r.id];if(tg===undefined){tg='b'+Date.now().toString(36);m[r.id]=tg}T.setMap(m);return T.put(tg,'sess',r.sess).then(function(){T.go(tg)})}
+ if(r.id){m[r.id]=cur;T.setMap(m)}
+ return openCode(r.code).then(function(html){return idbSet('sess',r.sess).then(function(){return idbGet('gx').catch(function(){return null}).then(function(o){var pl=GCRED?jp(GCRED):null;return idbSet('gx',{id:r.id||'',nb:(r.budgets||[]).length,u:GC.u,s:r.space,p:r.priv?((o&&o.s===r.space&&o.p)||''):r.pw,pv:r.priv?1:0,rk:(r.priv&&o&&o.s===r.space&&o.rk)||'',e:r.email,n:(pl&&pl.name)||(o&&o.e===r.email&&o.n)||r.name||'',pic:(pl&&pl.picture)||(o&&o.pic)||''})})}).catch(function(){}).then(function(){if(upd||invq)history.replaceState(null,'',location.pathname);launch(html)})})}
 function gFail(err){setMsg((err&&(err.name==='AbortError'||err.name==='TypeError'||err.message==='net'))?'אין חיבור לאינטרנט או שהשירות לא נגיש.':'הכניסה נכשלה. נסה שוב בעוד רגע.')}
 /* כניסה שקטה: אסימון שנשמר במכשיר (בלי לבקש כלום מהמשתמש). מחזיר true אם נפתח */
-function silent(){return Promise.all([getG(),idbGet('sess')]).then(function(v){if(!v[0]||!v[1])return false;return gj('/g/unlock',{sess:v[1]}).then(function(r){if(r&&r.ok)return gDone(r).then(function(){return true});return false})}).catch(function(){return false})}
+function silent(){return Promise.all([getG(),idbGet('sess')]).then(function(v){if(!v[0]||!v[1])return false;return gj('/g/unlock',{sess:v[1],gid:window.__nsTools.bound()||undefined}).then(function(r){if(r&&r.ok)return gDone(r).then(function(){return true});return false})}).catch(function(){return false})}
 function gSign(idt){GCRED=idt;setMsg('');var btn=document.getElementById('gbtn');btn.style.opacity='.5';
- gj('/g/unlock',{idt:idt}).then(function(r){btn.style.opacity='';
+ gj('/g/unlock',{idt:idt,gid:window.__nsTools.bound()||undefined}).then(function(r){btn.style.opacity='';
   if(r.ok)return gDone(r);
   if(r.pending){showPending(r);return}
   if(r.blocked){setMsg('הגישה לחשבון '+r.email+' נחסמה. לפרטים פנה אל בעל התוכנה.');return}
@@ -58,6 +85,13 @@ function showJoin(r){var d=document.getElementById('gpend'),ap=r.join==='appr';d
  document.getElementById('jno').onclick=function(){d.hidden=true;document.getElementById('gbox').hidden=false;setMsg('')}}
 function showWait(r){var d=document.getElementById('gpend');d.hidden=false;document.getElementById('gbox').hidden=true;d.innerHTML='<p></p><button id="jback" class="n">חזרה</button>';d.firstChild.textContent='הבקשה של '+r.email+' נשלחה וממתינה לאישור בעל התוכנה. אחרי האישור אפשר להיכנס שוב עם גוגל.';document.getElementById('jback').onclick=function(){d.hidden=true;document.getElementById('gbox').hidden=false;setMsg('')}}
 function showPending(r){var d=document.getElementById('gpend');d.hidden=false;document.getElementById('gbox').hidden=true;
+ if(r.add){d.innerHTML='<p></p><button id="gok">אשר ועבור אליו</button><button id="gstay" class="n">אשר והישאר בתקציב שלי</button><button id="gno" class="n">לא עכשיו</button>';
+  d.firstChild.textContent='הוזמנת להוסיף את התקציב של '+(r.name||'משתמש אחר')+'. התקציב שלך נשאר כמו שהוא ולא נמחק, ואפשר לעבור בין התקציבים בכל רגע.';
+  var bid=window.__nsTools.bound()||undefined;
+  document.getElementById('gok').onclick=function(){setMsg('');gj('/g/accept',{sess:r.sess}).then(function(r2){if(r2.ok)return gDone(r2);setMsg(r2.error==='max'?'החשבון הגיע למספר המקסימלי של חיבורים.':r2.error==='many'?'יש לך כבר מספר תקציבים מקסימלי.':'האישור נכשל. נסה שוב.')}).catch(gFail)};
+  document.getElementById('gstay').onclick=function(){setMsg('');gj('/g/accept',{sess:r.sess}).then(function(r2){if(!r2.ok){setMsg(r2.error==='many'?'יש לך כבר מספר תקציבים מקסימלי.':'האישור נכשל. נסה שוב.');return}return gj('/g/unlock',{sess:r.sess,gid:bid}).then(function(r3){if(r3.ok)return gDone(r3);setMsg('הכניסה נכשלה. נסה שוב.')})}).catch(gFail)};
+  document.getElementById('gno').onclick=function(){setMsg('');gj('/g/unlock',{sess:r.sess,gid:bid}).then(function(r2){if(r2.ok)return gDone(r2);setMsg('הכניסה נכשלה. נסה שוב.')}).catch(gFail)};
+  return}
  d.innerHTML='<p></p><button id="gok">'+(r.move?'אשר ועבור לחשבון שלו':'אשר והיכנס')+'</button>'+(r.move?'<button id="gmine" class="n">המשך לחשבון שלי</button>':'')+'<button id="gno" class="n">לא עכשיו</button>';
  d.firstChild.textContent=r.move?('הוזמנת להצטרף לחשבון של '+(r.name||'משתמש אחר')+'. אם תאשר, תעבור אליו: הכספת הנוכחית שלך בענן תימחק, והנתונים ששמורים במכשיר שלך יתמזגו לחשבון שלו. אפשר גם להמשיך לחשבון שלך ולהחליט אחר כך.'):((r.name?'החשבון של '+r.name:'חשבון')+' הזמין את '+r.email+' להצטרף. לאשר?');
  if(r.move)document.getElementById('gmine').onclick=function(){setMsg('');gj('/g/unlock',{sess:r.sess}).then(function(r2){if(r2.ok)return gDone(r2);setMsg('הכניסה נכשלה. נסה שוב.')}).catch(gFail)};
